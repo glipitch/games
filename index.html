@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Eight small browser games. Words, numbers and logic, all in one place.">
+  <meta name="theme-color" content="#f5f5f2">
+  <link rel="canonical" href="https://glipitch.github.io/games/">
+  <title>games</title>
+  <script src="./theme.js?v=4"></script>
+  <link rel="icon" href="./favicon.ico?v=4" sizes="16x16 32x32 48x48"><link rel="icon" href="./favicon-32.png?v=4" type="image/png" sizes="32x32"><link rel="icon" href="./favicon-16.png?v=4" type="image/png" sizes="16x16"><link rel="icon" href="./icon.svg?v=4" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4" sizes="180x180">
+  <link rel="preload" href="./assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./fonts.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script type="module" src="./app.js?v=7"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="games">
+  <meta property="og:title" content="games - eight small browser games">
+  <meta property="og:description" content="Eight small browser games. Words, numbers and logic, all in one place.">
+  <meta property="og:url" content="https://glipitch.github.io/games/">
+  <meta property="og:image" content="https://glipitch.github.io/games/share-card-v1.png?v=4">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="games - Words. Numbers. One more go. Four coloured tiles on a navy background.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="games - eight small browser games">
+  <meta name="twitter:description" content="Eight small browser games. Words, numbers and logic, all in one place.">
+  <meta name="twitter:image" content="https://glipitch.github.io/games/share-card-v1.png?v=4">
+  <meta name="twitter:image:alt" content="games - Words. Numbers. One more go. Four coloured tiles on a navy background.">
+</head>
+<body>
+  <a class="skip" href="#game">Skip to game</a>
+  <button id="games-toggle" class="games-toggle" aria-haspopup="dialog" aria-controls="game-menu"><img class="brand-mark" src="./icon.svg?v=4" width="28" height="28" alt=""><span>Games</span></button>
+  <dialog id="game-menu" aria-labelledby="games-title">
+    <div class="dialog-title"><h1 id="games-title"><img src="./icon.svg?v=4" width="44" height="44" alt="">games</h1><button id="close-games" class="utility-button" aria-label="Return to game">×</button></div>
+    <nav id="game-index" aria-label="Games"></nav>
+    <div class="index-tools"><button id="modes-help" class="utility-button" aria-label="About the games" title="About the games"><span aria-hidden="true">?</span><span class="nav-label">How games work</span></button><button id="theme-toggle" class="utility-button" aria-label="Use dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg><span class="nav-label">Dark mode</span></button></div>
+  </dialog>
+  <main id="game" tabindex="-1">
+    <iframe id="game-frame" title="Flip" allow="camera; clipboard-write" src="about:blank"></iframe>
+  </main>
+  <dialog id="modes-dialog" aria-labelledby="modes-title"><div class="dialog-title"><h2 id="modes-title">How games work</h2><button id="close-modes" class="utility-button" aria-label="Close game explanation">×</button></div><p>The word and other logic games offer <strong>Daily</strong> puzzles: the same puzzle for everyone, refreshed at midnight in London. <strong>Free play</strong> gives you extra puzzles with separate progress and no effect on your daily streak.</p><p>Sudoku scans and solves the puzzle you provide. Progress stays in this browser.</p></dialog>
+  <noscript><p>Enable JavaScript to choose a game. <a href="./sudoku/">Open sudoku</a>.</p></noscript>
+</body>
+</html>

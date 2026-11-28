@@ -1,0 +1,19 @@
+# games
+
+Eight browser games: Flip, Quartet, Shift, Slide, Snapword, sudoku, Twenty Four and Weave. Each gets the full screen width, with navigation, theme and help in the Games menu.
+
+Published at https://glipitch.github.io/games/.
+
+The collection has its own four-tile mark, favicons and sharing artwork. Run `node scripts/render-brand.mjs` to regenerate those images.
+
+Run `npm run build`, then `npm start`. Open http://127.0.0.1:4173/games/. No build dependencies are required. `npm test` checks all game engines. `npm run test:site` checks the built collection with Playwright (installed under `sudoku/node_modules`). Set `TEST_URL` to test a deployed copy.
+
+Source games are in `snapword/dist/` and `sudoku/`. The build adds collection navigation support and adjusts shared links for the Pages project path, while retaining direct game links. It bundles the Sudoku OCR engine and model locally. Photos stay in the browser. Progress is browser-local; data from the former Sudoku URL remains on the same GitHub Pages origin.
+
+GitHub Actions checks the engines and layouts, then publishes `_site/` to GitHub Pages. The build includes only the eight collection games.
+
+See `snapword/README.md` and `sudoku/README.md` for individual game details and the scanner's fuller regression checks.
+
+The collection supports a persistent light/dark theme (defaulting to the device preference) and portrait/landscape layouts. Navigation stays out of the playing view by default, with keyboard-accessible dialogs and Escape to return to the game. DM Sans and Manrope are bundled under `assets/fonts/`, including their SIL OFL licenses and pinned source provenance. No external font requests are needed.
+
+The word and logic games offer Daily puzzles, shared by all players for a London calendar day and refreshed at midnight. Free play supplies extra puzzles with separate progress and no effect on daily streaks. A short explanation appears beneath their mode tabs. Sudoku uses the puzzle supplied by the player.

@@ -25,10 +25,7 @@ try {
     assert.equal(await page.locator('#game-menu').evaluate(el => el.open), false);
     assert.equal((await page.locator('#game-frame').boundingBox()).width, viewport.width);
     await page.locator('#games-toggle').click();
-    await page.locator('#modes-help').click();
-    assert.ok((await page.locator('#modes-dialog').innerText()).includes('midnight in London'));
-    await page.locator('#close-modes').click();
-    await page.locator('#games-toggle').click();
+    assert.equal(await page.locator('#modes-help,#modes-dialog').count(), 0);
     await page.locator('#theme-toggle').click();
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
@@ -93,10 +90,8 @@ try {
         }
       }
       if (id !== 'sudoku') {
-        assert.ok((await frame.locator('#mode-explanation').innerText()).includes('midnight'));
-        await frame.locator(id === 'snapword' ? '#practice-mode' : '#free').click();
-        await frame.locator('#mode-explanation').filter({hasText:'Your daily progress stays saved'}).waitFor();
-        await frame.locator(id === 'snapword' ? '#daily-mode' : '#daily').click();
+        assert.equal(await frame.locator('#mode-explanation,.mode-tabs').count(), 0);
+        assert.ok(await frame.locator('#new-game').isVisible());
       }
     }
     assert.deepEqual(errors, [], 'Browser errors');

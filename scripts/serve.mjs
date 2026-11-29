@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 const root = resolve(import.meta.dirname, '../_site');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.ttf': 'font/ttf', '.gz': 'application/gzip', '.wasm': 'application/wasm' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico':'image/x-icon', '.png':'image/png', '.xml':'application/xml; charset=utf-8', '.ttf':'font/ttf', '.gz':'application/gzip', '.wasm':'application/wasm' };
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');

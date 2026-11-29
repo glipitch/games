@@ -1,18 +1,18 @@
 import {games} from './arcade-data.js?v=6';
-import {dailyKey,dayNumber,random,shuffle} from './puzzles.js';
+import {random,shuffle} from './puzzles.js';
+import {continuingGame} from './play-storage.js?v=1';
 import {makePuzzle,validState,choose,checkSelection,combine,undoMove,nudge,neighbours,slideNeighbours,fractionText,calculate} from './arcade-engine.js?v=6';
 const $=s=>document.querySelector(s);
-const id=new URLSearchParams(location.search).get('game')||'shift';
+const id=document.documentElement.dataset.game||new URLSearchParams(location.search).get('game')||'shift';
 const game=games.find(g=>g.id===id)||games[0];
 const cache={get(k,f){try{return JSON.parse(localStorage.getItem('clicks:v1:'+game.id+':'+k))??f;}catch{return f;}},set(k,v){try{localStorage.setItem('clicks:v1:'+game.id+':'+k,JSON.stringify(v));}catch{}}};
-let key=dailyKey(),stats=cache.get('stats',{days:{}});if(!stats?.days||typeof stats.days!=='object')stats={days:{}};
-function dailyLoad(){const old=cache.get('daily:'+key,null);return validState(old,game.id,'daily',key)?old:makePuzzle(game.id,'daily',key);}
-let daily=dailyLoad(),free=null,state=daily,last=performance.now(),toastTimer;
+let browserStorage;try{browserStorage=localStorage;}catch{}
+let state=continuingGame(browserStorage,'clicks:v1:'+game.id+':',s=>validState(s,game.id,s?.mode,s?.key),()=>makePuzzle(game.id,'play','',seed())),last=performance.now(),toastTimer;
 const time=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-const ordinal=()=>Math.max(1,dayNumber(key)+1);
 const colours=['#eddaa8','#cde0b7','#c8d8e9','#dcc9e8'];
 document.documentElement.style.setProperty('--accent',game.colour);
-document.title=game.name+' — Little Clicks';
+document.title=game.name+' - games';
+const canonical=document.querySelector('link[rel=canonical]');if(canonical)canonical.href=new URL('../'+game.id+'/',location.href).href;
 $('#game-kind').textContent=game.kind==='Words'?'A LITTLE WORD PLAY':'A LITTLE LOGIC. A LOT OF AHA.';
 $('#game-title').innerHTML=game.name+'<span>.</span>';
 const headerLogo=$('.collection-logo');
@@ -23,10 +23,8 @@ $('#aside-title').textContent=game.tag+'.';
 $('#aside-help').textContent={shift:'One letter changes everything. Take a direct route, or find your way back from a detour.',quartet:'A few familiar words. A few unexpected connections. Look twice.',weave:'The words are already here. Follow the clues, then follow the letters.',flip:'A tap helps one light and changes its neighbours. Think in little crosses.',slide:'The gap is part of the puzzle. Sometimes you need to move a tile away to bring it home.',twentyfour:'A familiar handful of numbers. A surprisingly satisfying little calculation.'}[game.id];
 const nav=[{id:'snapword',name:'Snapword',colour:'#d5ef55',url:'./?v=6'},...games.map(g=>({...g,url:'./play.html?game='+g.id+'&v=6'}))];
 $('#game-list').innerHTML=nav.map(g=>`<a href="${g.url}" class="${g.id===game.id?'active':''}" ${g.id===game.id?'aria-current="page"':''}><i class="nav-dot" style="--dot:${g.colour}"></i>${g.name}<span>↗</span></a>`).join('');
-function save(){cache.set(state.mode==='daily'?'daily:'+state.key:'free',state);}
+function save(){cache.set('play',state);}
 function tick(){const now=performance.now();if(state.started&&!state.done&&!document.hidden&&!$('#modal').open)state.elapsed+=Math.min(now-last,2000);last=now;}
-function streak(){let d=Date.parse(key+'T12:00:00Z'),n=0;if(!stats.days[key]?.won)d-=86400000;while(stats.days[new Date(d).toISOString().slice(0,10)]?.won){n++;d-=86400000;}return n;}
-function record(){if(state.done&&state.mode==='daily'&&!stats.days[state.key]){stats.days[state.key]={won:state.won,moves:state.moves,hints:state.hints,time:state.elapsed};cache.set('stats',stats);}}
 function metric(value,label,right=false){return `<div class="${right?'metric-right':''}"><div class="metric-value">${value}</div><span class="metric-label">${label}</span></div>`;}
 function renderMetrics(){
  let a,b,centre='';
@@ -58,17 +56,13 @@ function renderTwentyFour(){
  return `<div class="number-bank ${s.values.length===1?'one-number':s.values.length===2?'two-numbers':s.values.length===3?'three-numbers':''}" aria-label="Available numbers">${s.values.map((v,n)=>`<button class="number-tile ${s.selected.includes(n)?'selected':''}" data-pick="${n}" aria-label="Number ${fractionText(v)}${s.selected.includes(n)?', selected '+(s.selected.indexOf(n)+1):''}" aria-pressed="${s.selected.includes(n)}" ${s.done?'disabled':''}>${s.selected.includes(n)?'<span class="selection-order">'+(s.selected.indexOf(n)+1)+'</span>':''}${fractionText(v)}</button>`).join('')}</div>${s.done?'':`<div class="operator-preview">${s.selected.length===2?`<b>${fractionText(s.values[i])}</b> then <b>${fractionText(s.values[j])}</b>`:'Select two numbers, then an operation.'}</div><div class="operator-buttons" aria-label="Operations">${['+','−','×','÷'].map(op=>`<button data-op="${op}" aria-label="${{'+':'Add','−':'Subtract','×':'Multiply','÷':'Divide'}[op]} selected numbers" ${s.selected.length!==2||!calculate(s.values[i],s.values[j],op)?'disabled':''}>${op}</button>`).join('')}</div>`}<div class="calculation-list" aria-label="Your calculations">${s.calculations.length?s.calculations.map(c=>'<p>'+c+'</p>').join(''):'<p class="empty-calculation">Your little chain of calculations appears here.</p>'}</div>`;
 }
 function render(){
- record();const active=document.activeElement?.getAttribute('data-pick');
+ const active=document.activeElement?.getAttribute('data-pick');
  document.body.classList.toggle('won',state.won);
- $('#daily').classList.toggle('active',state.mode==='daily');$('#free').classList.toggle('active',state.mode==='free');
- $('#daily').setAttribute('aria-pressed',state.mode==='daily');$('#free').setAttribute('aria-pressed',state.mode==='free');
- $('#issue').textContent=state.mode==='daily'?'DAILY № '+String(ordinal()).padStart(3,'0'):'JUST FOR THE JOY OF IT';
- $('#streak').textContent=streak();renderMetrics();
+ renderMetrics();
  $('#game-content').innerHTML=({shift:renderShift,quartet:renderQuartet,weave:renderWeave,flip:renderFlip,slide:renderSlide,twentyfour:renderTwentyFour})[game.id]();
  $('#message').textContent=state.message||'';
  $('#message').classList.toggle('success',state.won);$('#tools').hidden=state.done;$('#result').hidden=!state.done;
  const selectionGame=['quartet','weave'].includes(game.id);$('#undo').hidden=selectionGame;$('#clear').hidden=!selectionGame;$('#undo').disabled=!state.history.length;$('#clear').disabled=!state.selected?.length;
- $('#footnote').textContent=state.done?(state.mode==='daily'?'Daily result saved. A fresh puzzle at midnight, London time.':'Just for the joy of it. Fancy another?'):'No timer pressure. Just a little headspace.';
  document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>run(()=>choose(state,game.id==='shift'||game.id==='quartet'?b.dataset.pick:Number(b.dataset.pick)))));
  document.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click',()=>run(()=>combine(state,b.dataset.op))));
  $('#check')?.addEventListener('click',()=>run(()=>checkSelection(state)));
@@ -84,34 +78,33 @@ function run(action){tick();const before=state.done,changed=action();if(changed)
 function renderResult(){
  const title=state.won?({shift:'A lovely change of word.',quartet:'Four kinds of clever.',weave:'All the little threads, found.',flip:'Lights out. Brain on.',slide:'Everything in its place.',twentyfour:'A perfect little 24.'})[game.id]:'A few new connections.';
  const detail=state.won?`${state.moves} ${game.id==='weave'||game.id==='quartet'?'checks':'moves'} · ${time(state.elapsed)} · ${state.hints?state.hints+' '+(state.hints===1?'nudge':'nudges'):'All you. No hints.'}`:`${state.found.length}/4 groups found. The next set is a fresh start.`;
- $('#result').innerHTML=`<div class="result-symbol" aria-hidden="true">✳</div><h2>${title}</h2><p>${detail}</p><button class="primary-button" id="share">Share result</button><button class="secondary-button" id="next">${state.mode==='daily'?'Free play':'Next puzzle'} →</button>`;
- $('#share').addEventListener('click',share);$('#next').addEventListener('click',()=>switchMode('free',true));
+ $('#result').innerHTML=`<div class="result-symbol" aria-hidden="true">✳</div><h2>${title}</h2><p>${detail}</p><button class="primary-button" id="share">Share result</button><button class="secondary-button" id="next">Next</button>`;
+ $('#share').addEventListener('click',share);$('#next').addEventListener('click',newGame);
 }
 function seed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
-function switchMode(mode,fresh=false){
- tick();save();
- if(mode==='daily')state=daily;else{
-  if(!free&&!fresh){const old=cache.get('free',null);if(old&&validState(old,game.id,'free',old.key))free=old;}
-  if(!free||fresh)free=makePuzzle(game.id,'free',key,seed());state=free;
- }
- last=performance.now();save();render();$('.play-card').scrollIntoView({block:'start',behavior:'instant'});
+function newGame(){
+ const create=()=>{tick();save();state=makePuzzle(game.id,'play','',seed());last=performance.now();save();render();};
+ if(!state.done&&(state.moves||state.hints)){
+  open('<h2>Start a new game?</h2><p>This replaces your current puzzle.</p><button class="primary-button" id="confirm-new">New game</button><button class="secondary-button" id="keep-going">Keep playing</button>');
+  $('#confirm-new').addEventListener('click',()=>{$('#modal').close();create();});$('#keep-going').addEventListener('click',()=>$('#modal').close());
+ }else create();
 }
 function open(html){$('#modal-content').innerHTML=html;$('#modal-name').textContent=game.name.toLowerCase()+'.';if(!$('#modal').open)$('#modal').showModal();}
-function help(){open(`<h2>${game.name}. A little how-to.</h2><p>${game.help}</p><p class="modal-kicker">DAILY OR FREE PLAY</p><p>Everyone gets the same daily puzzle. A fresh one arrives at midnight in London. Free play offers another puzzle whenever you’re ready. Progress and results stay in this browser.</p><button class="primary-button" id="lets-play">Play →</button>`);$('#lets-play').addEventListener('click',()=>$('#modal').close());}
+function help(){open(`<h2>${game.name}. A little how-to.</h2><p>${game.help}</p><p>Use New game for another puzzle. Progress stays in this browser.</p><button class="primary-button" id="lets-play">Play →</button>`);$('#lets-play').addEventListener('click',()=>$('#modal').close());}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3100);}
 async function share(){
  const marks=state.won?'🟩🟩🟩🟩':'🟩'.repeat(state.found?.length||0)+'⬜'.repeat(4-(state.found?.length||0));
- const text=`${game.name} ${state.mode==='daily'?'#'+Math.max(1,dayNumber(state.key)+1):'Free play'}\n${marks}\n${state.moves} ${['weave','quartet'].includes(game.id)?'checks':'moves'} · ${state.hints?state.hints+' nudges':'No hints'} · ${time(state.elapsed)}\nA little play. A lot of aha.\n${location.origin}/play.html?game=${game.id}&v=6`;
+ const text=`${game.name}\n${marks}\n${state.moves} ${['weave','quartet'].includes(game.id)?'checks':'moves'} · ${state.hints?state.hints+' nudges':'No hints'} · ${time(state.elapsed)}\nA little play. A lot of aha.\n${location.origin}/play.html?game=${game.id}&v=6`;
  try{await navigator.clipboard.writeText(text);toast('Copied. Pass on your little aha.');}catch{open('<h2>Share result</h2><p>Copy this spoiler-free result to share it.</p><textarea class="share-text" readonly aria-label="Result to copy"></textarea>');$('.share-text').value=text;$('.share-text').select();}
 }
-$('#daily').addEventListener('click',()=>switchMode('daily'));$('#free').addEventListener('click',()=>switchMode('free'));
+$('#new-game').addEventListener('click',newGame);
 $('#undo').addEventListener('click',()=>run(()=>undoMove(state)));
 $('#clear').addEventListener('click',()=>{state.selected=[];state.message='';save();render();});
 $('#hint').addEventListener('click',()=>run(()=>nudge(state)));
 $('#reset').addEventListener('click',()=>{
  if(!state.moves&&!state.hints){if(state.selected)state.selected=[];save();render();toast('You’re at the start. Make your first move.');return;}
  open('<h2>Reset this puzzle?</h2><p>Reset moves and hints on this puzzle.</p><button class="primary-button" id="confirm-reset">Reset this puzzle</button><button class="secondary-button" id="keep-going">Keep going</button>');
- $('#confirm-reset').addEventListener('click',()=>{const next=makePuzzle(game.id,state.mode,state.key,state.seed);if(state.mode==='daily')daily=next;else free=next;state=next;last=performance.now();save();$('#modal').close();render();});$('#keep-going').addEventListener('click',()=>$('#modal').close());
+ $('#confirm-reset').addEventListener('click',()=>{state=makePuzzle(game.id,'play','',state.seed);last=performance.now();save();$('#modal').close();render();});$('#keep-going').addEventListener('click',()=>$('#modal').close());
 });
 $('#help').addEventListener('click',help);$('#help-inline').addEventListener('click',help);$('#close').addEventListener('click',()=>$('#modal').close());
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
@@ -124,5 +117,5 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&['quartet','weave'].includes(game.id)&&!e.target.closest('button,a')){e.preventDefault();run(()=>checkSelection(state));}
 });
 document.addEventListener('visibilitychange',()=>{last=performance.now();save();});window.addEventListener('pagehide',()=>{tick();save();});
-setInterval(()=>{tick();save();const today=dailyKey();if(today!==key){key=today;daily=dailyLoad();if(state.mode==='daily'){state=daily;render();toast('A fresh daily puzzle is ready.');}else{$('#issue').textContent='JUST FOR THE JOY OF IT';$('#streak').textContent=streak();}}},1000);
-render();
+setInterval(()=>{tick();save();},1000);
+save();render();

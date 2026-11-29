@@ -1,21 +1,16 @@
-import { dailyKey, dayNumber, makeGame } from './puzzles.js';
+import {makeGame} from './puzzles.js';
+import {continuingGame} from './play-storage.js?v=1';
 
 const $ = s => document.querySelector(s);
 const storage = {
  get(key, fallback) { try { return JSON.parse(localStorage.getItem('snapword:v1:'+key)) ?? fallback; } catch { return fallback; } },
  set(key,value) { try { localStorage.setItem('snapword:v1:'+key,JSON.stringify(value)); } catch {} }
 };
-let key = dailyKey();
-let stats = storage.get('stats',{days:{},sound:false});
-if (!stats || typeof stats.days !== 'object' || stats.days === null) stats = {days:{},sound:false};
-function loadDaily() {
- const saved = storage.get('daily:'+key,null);
- if (saved?.key === key && saved.mode === 'daily' && saved.rounds?.length === 5 && saved.rounds.every(r=>Array.isArray(r.letters)&&Array.isArray(r.picked)&&typeof r.answer==='string') && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < 5) return saved;
- return makeGame('daily',key);
-}
-let daily = loadDaily();
-let practice = null;
-let game = daily;
+const oldStats=storage.get('stats',{});
+let stats={...oldStats,sound:Boolean(oldStats?.sound),records:Array.isArray(oldStats?.records)?oldStats.records:Object.values(oldStats?.days||{}).filter(record=>Number.isFinite(record?.solved))};
+let browserStorage;try{browserStorage=localStorage;}catch{}
+const valid=s=>s&&s.rounds?.length===5&&s.rounds.every(r=>Array.isArray(r.letters)&&Array.isArray(r.picked)&&typeof r.answer==='string')&&Number.isInteger(s.index)&&s.index>=0&&s.index<5;
+let game=continuingGame(browserStorage,'snapword:v1:',valid,()=>makeGame('play','',crypto.getRandomValues(new Uint32Array(1))[0]));
 let message = '';
 let audio;
 let toastTimer;
@@ -24,21 +19,12 @@ const playArea = $('#play-area');
 const modal = $('#modal');
 const round = () => game.rounds[game.index];
 const formatTime = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
-function save() { if (game.mode === 'daily') storage.set('daily:'+game.key,game); }
+function save(){storage.set('play',game);}
 function saveStats() { storage.set('stats',stats); }
 function startClock() { if (!game.started) { game.started = Date.now(); clock=performance.now(); save(); } }
-function streak() {
- let count = 0;
- let d = Date.parse(key+'T12:00:00Z');
- if (!stats.days[key]) d -= 86400000;
- while (stats.days[new Date(d).toISOString().slice(0,10)]) { count++; d-=86400000; }
- return count;
-}
+
 function decorate() {
- $('#issue').textContent='№ '+String(Math.max(1,dayNumber(key)+1)).padStart(3,'0');
- $('#today-date').textContent=new Date(key+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'});
- $('#streak-value').textContent=streak();
- for (const mode of ['daily','practice']) { const b = $('#'+mode+'-mode'); b.classList.toggle('active',game.mode===mode); b.setAttribute('aria-pressed',game.mode===mode); }
+ $('#new-game').hidden=game.finished;
  $('#sound-button').setAttribute('aria-label',stats.sound?'Turn sound off':'Turn sound on');
  $('#sound-button').setAttribute('aria-pressed',Boolean(stats.sound));
  $('#sound-button').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-5 4H2v6h3l5 4V5Z'+(stats.sound?'m5 3q6 4 0 8m3-11q10 7 0 14':'m5 4 6 6m0-6-6 6')+'"/></svg>';
@@ -59,7 +45,7 @@ function render() {
  playArea.className = done ? 'round-success' : '';
  const guessed=r.picked.map(i=>r.letters[i]).join('');
  playArea.innerHTML=`
-  <div class="round-header"><span class="round-count">${game.mode==='daily'?'TODAY’S FIVE':'FREE PLAY'} <span style="margin:0 5px;color:#c2c7b5">/</span> ${game.index+1} OF 5</span><div class="round-dots" aria-label="Round ${game.index+1} of 5">${game.rounds.map((x,i)=>`<span class="round-dot ${x.status==='solved'?(x.hinted||x.tries?'hinted':'solved'):x.status==='failed'?'failed':i===game.index?'current':''}"></span>`).join('')}</div></div>
+  <div class="round-header"><span class="round-count">LINKS <span style="margin:0 5px;color:#c2c7b5">/</span> ${game.index+1} OF 5</span><div class="round-dots" aria-label="Round ${game.index+1} of 5">${game.rounds.map((x,i)=>`<span class="round-dot ${x.status==='solved'?(x.hinted||x.tries?'hinted':'solved'):x.status==='failed'?'failed':i===game.index?'current':''}"></span>`).join('')}</div></div>
   <p class="instruction">${done?(r.status==='solved'?'There’s the click. Nicely done.':'A tricky one. Here’s the connection.'):'One word fits both clues.'}</p>
   <div class="bridge"><div class="clue-card"><span class="clue-caption">FINISH THIS</span><span class="clue-text">${r.left} <span class="blank">___</span></span></div><span class="bridge-icon" aria-hidden="true">↔</span><div class="clue-card right"><span class="clue-caption">START THIS</span><span class="clue-text"><span class="blank">___</span> ${r.right}</span></div></div>
   <div class="answer-tiles" aria-label="Your answer: ${done?r.answer:guessed||'empty'}">${r.answer.split('').map((l,i)=>`<button class="answer-tile ${done?(r.status==='solved'?'correct':'revealed'):guessed[i]?'filled':''} ${r.hinted&&i===0?'fixed':''}" data-slot="${i}" ${done||!guessed[i]||r.hinted&&i===0?'disabled':''} aria-label="${done?l:guessed[i]?'Remove '+guessed[i]:'Empty letter '+(i+1)}">${done?l:guessed[i]||''}</button>`).join('')}</div>
@@ -102,9 +88,9 @@ function next() {
  else {game.finished=true;recordResult();save();render();celebrate(30);}
 }
 function recordResult() {
- if(game.mode!=='daily'||game.recorded)return;
+ if(game.recorded)return;
  const solved=game.rounds.filter(r=>r.status==='solved').length;
- stats.days[game.key]={solved,clean:game.rounds.filter(r=>r.status==='solved'&&!r.hinted&&r.tries===0).length,time:game.elapsed};
+ stats.records.push({solved,clean:game.rounds.filter(r=>r.status==='solved'&&!r.hinted&&r.tries===0).length,time:game.elapsed});
  game.recorded=true;saveStats();
 }
 function renderResults() {
@@ -112,21 +98,22 @@ function renderResults() {
  const clean=game.rounds.filter(r=>r.status==='solved'&&!r.hinted&&r.tries===0).length;
  const title=clean===5?'Oh, that clicked.':solved===5?'Five little ahas.':solved>=3?'A good brain day.':'Every click counts.';
  playArea.className='';
- playArea.innerHTML=`<div class="result"><div class="result-spark" aria-hidden="true">✳</div><h2>${title}</h2><p class="result-subtitle">${clean===5?'Five links. Five first tries. That’s a lovely little flex.':solved===5?'You found every connection. Clever looks good on you.':'A few new connections for your collection. Come back for your next little spark.'}</p><div class="result-blocks" aria-label="${solved} of 5 links solved">${game.rounds.map(r=>`<span class="result-block ${r.status==='failed'?'missed':r.hinted||r.tries?'assisted':''}">${r.status==='failed'?'–':'✓'}</span>`).join('')}</div><div class="result-stats"><div class="result-stat"><strong>${solved}<span style="display:inline;font-size:15px">/5</span></strong><span>links found</span></div><div class="result-stat"><strong>${formatTime(game.elapsed)}</strong><span>time well spent</span></div><div class="result-stat"><strong>${clean}</strong><span>clean clicks</span></div></div><button class="primary-button" id="share-button">Share my little flex &nbsp; ↗</button><button class="secondary-button" id="again-button">${game.mode==='daily'?'Can’t wait? Try free play':'Another five? Let’s go'} &nbsp; →</button><div class="result-footnote">${game.mode==='daily'?'A fresh daily five arrives at midnight, London time.':'Just for the joy of it. Your daily result is saved.'}</div><details class="result-review"><summary>See the connections</summary>${game.rounds.map(r=>`<p>${r.left.toLowerCase()} <b>${r.answer.toLowerCase()}</b> · <b>${r.answer.toLowerCase()}</b> ${r.right.toLowerCase()}</p>`).join('')}</details></div>`;
+ playArea.innerHTML=`<div class="result"><div class="result-spark" aria-hidden="true">✳</div><h2>${title}</h2><p class="result-subtitle">${clean===5?'Five links. Five first tries. That’s a lovely little flex.':solved===5?'You found every connection. Clever looks good on you.':'A few new connections for your collection. Come back for your next little spark.'}</p><div class="result-blocks" aria-label="${solved} of 5 links solved">${game.rounds.map(r=>`<span class="result-block ${r.status==='failed'?'missed':r.hinted||r.tries?'assisted':''}">${r.status==='failed'?'–':'✓'}</span>`).join('')}</div><div class="result-stats"><div class="result-stat"><strong>${solved}<span style="display:inline;font-size:15px">/5</span></strong><span>links found</span></div><div class="result-stat"><strong>${formatTime(game.elapsed)}</strong><span>time well spent</span></div><div class="result-stat"><strong>${clean}</strong><span>clean clicks</span></div></div><button class="primary-button" id="share-button">Share my little flex &nbsp; ↗</button><button class="secondary-button" id="again-button">Next</button><details class="result-review"><summary>See the connections</summary>${game.rounds.map(r=>`<p>${r.left.toLowerCase()} <b>${r.answer.toLowerCase()}</b> · <b>${r.answer.toLowerCase()}</b> ${r.right.toLowerCase()}</p>`).join('')}</details></div>`;
  $('#share-button').addEventListener('click',share);
- $('#again-button').addEventListener('click',()=>switchMode('practice',true));
+ $('#again-button').addEventListener('click',newGame);
  decorate();
 }
-function switchMode(mode,newGame=false) {
- tick();
- if(mode==='daily'){game=daily;}
- else {if(!practice||newGame)practice=makeGame('practice',key);game=practice;}
- message='';clock=performance.now();render();
+function newGame(){
+ const create=()=>{tick();save();game=makeGame('play','',crypto.getRandomValues(new Uint32Array(1))[0]);message='';clock=performance.now();save();render();};
+ if(game.started&&!game.finished){
+  openModal('<h2>Start a new game?</h2><p>This replaces your current set of five links.</p><button class="primary-button" id="confirm-new">New game</button><button class="secondary-button" id="keep-going">Keep playing</button>');
+  $('#confirm-new').addEventListener('click',()=>{modal.close();create();});$('#keep-going').addEventListener('click',()=>modal.close());
+ }else create();
 }
 function shareText() {
  const clean=game.rounds.filter(r=>r.status==='solved'&&!r.hinted&&r.tries===0).length;
  const marks=game.rounds.map(r=>r.status==='failed'?'⬜':r.hinted||r.tries?'🟨':'🟩').join('');
- return `Snapword ${game.mode==='daily'?'#'+Math.max(1,dayNumber(game.key)+1):'Free play'}\n${marks}\n${clean}/5 clean clicks · ${formatTime(game.elapsed)}\nTwo clues. One little click.\n${location.origin}${location.pathname}`;
+ return `Snapword\n${marks}\n${clean}/5 clean clicks · ${formatTime(game.elapsed)}\nTwo clues. One little click.\n${location.origin}${location.pathname}`;
 }
 async function share() {
  const text=shareText();
@@ -136,12 +123,12 @@ async function share() {
 function toast(text) {$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3200);}
 function openModal(html) {$('#modal-content').innerHTML=html;if(!modal.open)modal.showModal();}
 function help() {
- openModal(`<h2>One word. Two little ahas.</h2><p>Find the missing word that finishes the left phrase <em>and</em> starts the right one. Words can join together or stay separate.</p><div class="modal-example">BIRTHDAY <b>CAKE</b> WALK</div><p style="text-align:center;font-size:11px">Birthday cake. Cakewalk. Click.</p><ol><li>Tap the letters or use your keyboard to build the word.</li><li>Hit <b>Make it click</b>. You have three tries for each link. Tap a filled tile or press backspace to edit.</li><li>Stuck? A hint reveals the first letter. Green means first try, yellow means a little help or another try, white means revealed.</li></ol><p class="help-note">Five links each day. Everyone gets the same set. Free play is always here if you fancy another go.</p><button class="primary-button" id="lets-play">Let’s make it click →</button>`);
+ openModal(`<h2>One word. Two little ahas.</h2><p>Find the missing word that finishes the left phrase <em>and</em> starts the right one. Words can join together or stay separate.</p><div class="modal-example">BIRTHDAY <b>CAKE</b> WALK</div><p style="text-align:center;font-size:11px">Birthday cake. Cakewalk. Click.</p><ol><li>Tap the letters or use your keyboard to build the word.</li><li>Hit <b>Make it click</b>. You have three tries for each link. Tap a filled tile or press backspace to edit.</li><li>Stuck? A hint reveals the first letter. Green means first try, yellow means a little help or another try, white means revealed.</li></ol><p class="help-note">Play five links, then choose Next for another set. Progress is saved in this browser.</p><button class="primary-button" id="lets-play">Let’s make it click →</button>`);
  $('#lets-play').addEventListener('click',()=>modal.close());
 }
-function showStats() {
- const records=Object.values(stats.days),counts=Array.from({length:6},(_,i)=>records.filter(r=>r.solved===i).length),max=Math.max(1,...counts);
- openModal(`<h2>Your little ritual.</h2><div class="stats-grid"><div><strong>${records.length}</strong><span>days played</span></div><div><strong>${streak()}</strong><span>current streak</span></div><div><strong>${records.length?Math.round(records.reduce((s,r)=>s+r.solved,0)/(records.length*5)*100):0}%</strong><span>links found</span></div></div><p style="margin-top:26px;font-size:10px;letter-spacing:1.3px">DAILY LINKS FOUND</p><div class="distribution">${counts.map((n,i)=>`<div class="distribution-row"><span>${i}/5</span><div class="distribution-track"><div class="distribution-bar" style="width:${Math.max(8,n/max*100)}%">${n}</div></div></div>`).join('')}</div><p class="help-note">Your progress is saved in this browser. Complete a daily five to keep your streak going, whatever your score.</p>`);
+function showStats(){
+ const records=stats.records,counts=Array.from({length:6},(_,i)=>records.filter(r=>r.solved===i).length),max=Math.max(1,...counts);
+ openModal('<h2>Your results</h2><div class="stats-grid"><div><strong>'+records.length+'</strong><span>sets played</span></div><div><strong>'+records.reduce((sum,r)=>sum+r.solved,0)+'</strong><span>links found</span></div><div><strong>'+records.reduce((sum,r)=>sum+(r.clean||0),0)+'</strong><span>first-try solves</span></div></div><div class="distribution">'+counts.map((n,i)=>'<div class="distribution-row"><span>'+i+'/5</span><div class="distribution-track"><div class="distribution-bar" style="width:'+Math.max(8,n/max*100)+'%">'+n+'</div></div></div>').join('')+'</div><p class="help-note">Progress and results are saved in this browser.</p>');
 }
 function celebrate(count) {
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -153,7 +140,7 @@ function tick() {
  if(game.started&&!game.finished&&!document.hidden&&!modal.open) game.elapsed+=Math.min(now-clock,2000);
  clock=now;
 }
-setInterval(()=>{tick();save();const current=dailyKey();if(current!==key){key=current;daily=loadDaily();if(game.mode==='daily'){game=daily;message='';render();toast('A new day. Five fresh connections.');}else decorate();}},1000);
+setInterval(()=>{tick();save();},1000);
 document.addEventListener('visibilitychange',()=>{clock=performance.now();save();});
 window.addEventListener('pagehide',()=>{tick();save();});
 document.addEventListener('keydown',e=>{
@@ -165,8 +152,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();erase();return;}
  if(/^[a-z]$/i.test(e.key)){e.preventDefault();const r=round(),i=r.letters.findIndex((l,i)=>l===e.key.toUpperCase()&&!r.picked.includes(i));if(i>=0)pick(i);else toast('That letter isn’t available.');}
 });
-$('#daily-mode').addEventListener('click',()=>switchMode('daily'));
-$('#practice-mode').addEventListener('click',()=>switchMode('practice'));
+$('#new-game').addEventListener('click',newGame);
 $('#help-button').addEventListener('click',help);
 $('#footer-help').addEventListener('click',help);
 $('#stats-button').addEventListener('click',showStats);
@@ -174,6 +160,6 @@ $('#example-button').addEventListener('click',()=>{toast('One word. Both sides. 
 $('#close-modal').addEventListener('click',()=>modal.close());
 modal.addEventListener('click',e=>{if(e.target===modal){const rect=modal.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)modal.close();}});
 $('#sound-button').addEventListener('click',()=>{stats.sound=!stats.sound;saveStats();decorate();if(stats.sound)tone(true);toast(stats.sound?'Sound on. A little extra satisfaction.':'Sound off. Enjoy the quiet.');});
-$('#feedback-button').addEventListener('click',()=>openModal('<h2>A small game. A big click.</h2><p>Snapword is a daily word-link puzzle built around the pleasure of spotting a connection. Five quick links, a little moment for yourself.</p><p>Green is a first-try solve. Yellow is a solve with a hint or an extra try. Every connection is worth finding.</p><p class="help-note">No account needed. Scores and streaks stay in this browser. Clearing browser data clears your history. Daily puzzles reset at midnight in London.</p>'));
+$('#feedback-button').addEventListener('click',()=>openModal('<h2>A small game. A big click.</h2><p>Snapword is a word-link puzzle. Find one word that fits both clues.</p><p>Green is a first-try solve. Yellow is a solve with a hint or an extra try. Every connection is worth finding.</p><p class="help-note">No account needed. Progress and results stay in this browser. Clearing browser data clears your history.</p>'));
 if(game.finished&&!game.recorded){recordResult();save();}
-render();
+save();render();

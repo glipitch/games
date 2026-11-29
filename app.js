@@ -47,9 +47,6 @@ themeToggle.addEventListener('click', () => window.gamesTheme.set(window.gamesTh
 window.addEventListener('games:theme', themeLabel);
 frame.addEventListener('load', themeLabel);
 themeLabel();
-const modesDialog = document.querySelector('#modes-dialog');
-document.querySelector('#modes-help').addEventListener('click', () => { gameMenu.close(); modesDialog.showModal(); });
-document.querySelector('#close-modes').addEventListener('click', () => modesDialog.close());
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   document.querySelector('#game').focus();

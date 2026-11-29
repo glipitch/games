@@ -22,6 +22,7 @@ function render(){
  });
  $('#progress').textContent=state.values.filter(Boolean).length+' / 81 filled';
  $('#notes').setAttribute('aria-pressed',String(pencil));
+ $('#notes').textContent=pencil?'Notes on':'Notes off';
  $('#undo').disabled=!state.history.length;$('#erase').disabled=done||selected<0||Boolean(state.givens[selected]);$('#hint').disabled=done;$('#notes').disabled=done;
  $('#message').textContent=message;$('#completion').hidden=!done;$('#new-game').hidden=done;
  document.querySelectorAll('[data-number]').forEach(button=>{button.disabled=done;button.classList.toggle('active',Number(button.dataset.number)===value);});
@@ -30,7 +31,7 @@ function select(i,focus=false){selected=i;render();if(focus)cells[i].focus({prev
 function input(n){if(enter(state,selected,n,pencil)){message='';save();render();if(complete(state))$('#next').focus({preventScroll:true});}}
 board.addEventListener('click',event=>{const cell=event.target.closest('[data-cell]');if(cell)select(Number(cell.dataset.cell));});
 $('#keypad').addEventListener('click',event=>{const button=event.target.closest('[data-number]');if(button)input(Number(button.dataset.number));});
-$('#notes').addEventListener('click',()=>{pencil=!pencil;render();});
+$('#notes').addEventListener('click',()=>{pencil=!pencil;message=pencil?(state.values[selected]?'Notes on. Select an empty square.':'Notes on.'):'Notes off.';render();});
 $('#erase').addEventListener('click',()=>input(0));
 $('#undo').addEventListener('click',()=>{if(undo(state)){message='';save();render();}});
 $('#hint').addEventListener('click',()=>{const i=hint(state,selected);if(i>=0){selected=i;message=`Row ${Math.floor(i/9)+1}, column ${i%9+1} is ${state.solution[i]}.`;save();render();}});

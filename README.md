@@ -1,6 +1,6 @@
 # games
 
-Eight browser games: Flip, Quartet, Shift, Slide, Snapword, sudoku, Twenty Four and Weave, plus sudoku solver. Each gets the full screen width, with navigation, theme and help in the Games menu.
+Eight browser games: Flip, Quartet, Shift, Slide, Snapword, sudoku, Twenty Four and Weave, plus sudoku solver. Each gets the full screen width, with navigation in the Games menu and a visible sun/moon switch.
 
 Published at https://glipitch.github.io/games/.
 
@@ -14,7 +14,7 @@ GitHub Actions checks the engines and layouts, then publishes `_site/` to GitHub
 
 See `snapword/README.md` and `sudoku/README.md` for individual game details and the scanner's fuller regression checks.
 
-The collection supports a persistent light/dark theme (defaulting to the device preference) and portrait/landscape layouts. Navigation stays out of the playing view by default, with keyboard-accessible dialogs and Escape to return to the game. DM Sans and Manrope are bundled under `assets/fonts/`, including their SIL OFL licenses and pinned source provenance. No external font requests are needed.
+The collection and all direct game pages have a visible sun/moon button for a persistent light/dark theme (defaulting to the device preference), alongside portrait/landscape layouts. Navigation stays out of the playing view by default, with keyboard-accessible dialogs and Escape to return to the game. DM Sans and Manrope are bundled under `assets/fonts/`, including their SIL OFL licenses and pinned source provenance. No external font requests are needed.
 
 The word and logic games each keep one continuing puzzle. New game creates another; completed games offer Next. There are no calendar resets or play modes. Unfinished saves from earlier versions migrate without deleting their original data. Sudoku generates a unique-solution puzzle, with notes, undo, hints, restart and saved progress. Sudoku solver scans, accepts pasted clues, or lets you enter numbers to solve your own puzzle.
 

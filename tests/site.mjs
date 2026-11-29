@@ -24,14 +24,14 @@ try {
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), theme === 'dark' ? '#1c2028' : '#f5f5f2');
     assert.equal(await page.locator('#game-menu').evaluate(el => el.open), false);
     assert.equal((await page.locator('#game-frame').boundingBox()).width, viewport.width);
-    await page.locator('#games-toggle').click();
+    assert.ok(await page.locator('#theme-toggle').isVisible());
+    assert.ok(await page.locator('#theme-toggle '+(theme==='dark'?'.sun':'.moon')).isVisible());
     assert.equal(await page.locator('#modes-help,#modes-dialog').count(), 0);
     await page.locator('#theme-toggle').click();
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
-    await page.locator('#games-toggle').click();
+    assert.ok(await page.locator('#theme-toggle '+(theme==='dark'?'.moon':'.sun')).isVisible());
     await page.locator('#theme-toggle').click();
-    await page.locator('#close-games').click();
     assert.equal(await page.locator('#game-index a').count(), 9);
     const ids = await page.locator('#game-index a').evaluateAll(links => links.map(link => link.dataset.game));
     assert.deepEqual(ids, ['flip','quartet','shift','slide','snapword','sudoku','sudoku-solver','twentyfour','weave']);
@@ -52,7 +52,7 @@ try {
       assert.equal(await frame.locator('html').getAttribute('data-theme'), theme);
       const title = frame.locator('header .collection-logo,header .brand,header h1').first();
       if (await title.isVisible()) {
-        const menu = await page.locator('#games-toggle').boundingBox(), heading = await title.boundingBox();
+        const menu = await page.locator('.site-controls').boundingBox(), heading = await title.boundingBox();
         assert.ok(menu.x + menu.width <= heading.x || menu.y + menu.height <= heading.y || heading.y + heading.height <= menu.y,
           `${id}: the brand menu must not overlap the game title at ${viewport.width}×${viewport.height}`);
       }

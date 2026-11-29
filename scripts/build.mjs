@@ -7,7 +7,7 @@ const output = join(root, '_site');
 if (output !== join(root, '_site')) throw Error('Unexpected build directory');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-for (const name of ['index.html', 'googlef12cd3571964240e.html', 'style.css', 'app.js', 'icon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png', 'share-card-v1.png', 'fonts.css', 'theme.js', 'assets']) await cp(join(root, name), join(output, name), { recursive: true });
+for (const name of ['index.html', 'googlef12cd3571964240e.html', 'style.css', 'app.js', 'icon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png', 'share-card-v1.png', 'fonts.css', 'theme.js', 'theme-control.css', 'assets']) await cp(join(root, name), join(output, name), { recursive: true });
 await writeFile(join(output, '.nojekyll'), '');
 await mkdir(join(output, 'library'));
 for (const name of ['app.js','play-storage.js','arcade-data.js','arcade-engine.js','arcade.css','arcade.js','compact.css','icon.svg','index.html','play.html','puzzles.js','style.css'])
@@ -25,8 +25,8 @@ for (const folder of ['library', 'sudoku-solver', 'sudoku']) {
     if (name.endsWith('.html')) {
       let html = await readFile(file, 'utf8');
       html = html.replace('arcade.js?v=8','arcade.js?v=10').replace('app.js?v=6','app.js?v=7').replace('compact.css?v=7','compact.css?v=8');
-      html = html.replace('<head>', '<head><script src="../theme.js?v=4"></script><link rel="stylesheet" href="../fonts.css?v=2">');
-      const shared = '<link rel="stylesheet" href="./embed.css?v=10"><script src="./embed.js?v=9"></script>';
+      html = html.replace('<head>', '<head><script src="../theme.js?v=5"></script><link rel="stylesheet" href="../fonts.css?v=2"><link rel="stylesheet" href="../theme-control.css?v=1">');
+      const shared = '<link rel="stylesheet" href="./embed.css?v=11"><script src="./embed.js?v=10"></script>';
       html = html.replace('</head>', shared + '</head>');
       // Every game page shares the collection's approved icon, including direct links.
       html = html.replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '');

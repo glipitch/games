@@ -1,6 +1,7 @@
 const gameFile = location.pathname.split('/').pop();
 document.documentElement.dataset.game ||= location.pathname.includes('/sudoku-solver/') ? 'sudoku-solver' : location.pathname.includes('/sudoku/') ? 'sudoku' : gameFile === 'play.html' ? new URLSearchParams(location.search).get('game') : ({ 'index.html': 'snapword' }[gameFile] || 'snapword');
 document.addEventListener('DOMContentLoaded', () => {
+  if(window.parent===window){const header=document.querySelector('header');if(header)window.gamesTheme.mountToggle(header.querySelector('.header-right')||header);}
   const brandURL = new URL('../icon.svg?v=4', location.href);
   for (const mark of document.querySelectorAll('.collection-mark,.brand-icon')) {
     const image = document.createElement('img');

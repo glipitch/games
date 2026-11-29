@@ -35,19 +35,12 @@ gameMenu.addEventListener('click', event => {
   const bounds = gameMenu.getBoundingClientRect();
   if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) gameMenu.close();
 });
-const themeToggle = document.querySelector('#theme-toggle');
-function themeLabel() {
-  const dark = window.gamesTheme.get() === 'dark';
-  themeToggle.setAttribute('aria-pressed', String(dark));
-  themeToggle.setAttribute('aria-label', dark ? 'Use light mode' : 'Use dark mode');
-  themeToggle.title = dark ? 'Use light mode' : 'Use dark mode';
-  themeToggle.querySelector('.nav-label').textContent = dark ? 'Light mode' : 'Dark mode';
+function syncTheme() {
   frame.contentWindow?.postMessage({ type: 'games:theme', theme: window.gamesTheme.get() }, location.origin);
 }
-themeToggle.addEventListener('click', () => window.gamesTheme.set(window.gamesTheme.get() === 'dark' ? 'light' : 'dark'));
-window.addEventListener('games:theme', themeLabel);
-frame.addEventListener('load', themeLabel);
-themeLabel();
+window.addEventListener('games:theme', syncTheme);
+frame.addEventListener('load', syncTheme);
+syncTheme();
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   document.querySelector('#game').focus();

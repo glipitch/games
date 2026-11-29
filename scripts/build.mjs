@@ -1,3 +1,4 @@
+import {games as arcadeGames} from '../snapword/dist/arcade-data.js';
 import { cp, mkdir, readFile, writeFile, readdir, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
@@ -20,8 +21,9 @@ for (const folder of ['library', 'sudoku']) {
     const file = join(output, folder, name);
     if (name.endsWith('.html')) {
       let html = await readFile(file, 'utf8');
+      html = html.replace('arcade.js?v=8','arcade.js?v=9');
       html = html.replace('<head>', '<head><script src="../theme.js?v=4"></script><link rel="stylesheet" href="../fonts.css?v=2">');
-      const shared = '<link rel="stylesheet" href="./embed.css?v=8"><script src="./embed.js?v=6"></script>';
+      const shared = '<link rel="stylesheet" href="./embed.css?v=8"><script src="./embed.js?v=7"></script>';
       html = html.replace('</head>', shared + '</head>');
       // Every game page shares the collection's approved icon, including direct links.
       html = html.replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '');
@@ -46,4 +48,17 @@ for (const [file, from, to] of [
   await writeFile(path, source.replace(from, to));
 }
 await writeFile(join(output, 'library/games.html'), '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../"><title>games</title><a href="../">games</a>');
-console.log('Built all eight games into _site/.');
+// Publish distinct static pages: query parameters cannot change initial HTML on GitHub Pages.
+const origin='https://glipitch.github.io/games/';
+const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const setMetadata=(html,id,name,description)=>html.replace(/<title>[^<]*<\/title>/,'<title>'+escape(name)+' — games</title>').replace(/<meta name="description"[^>]*>/,'<meta name="description" content="'+escape(description)+'">').replace(/<link rel="canonical"[^>]*>/g,'').replace('</head>','<link rel="canonical" href="'+origin+id+'/"></head>');
+for(const game of arcadeGames){
+ let html=await readFile(join(output,'library/play.html'),'utf8');
+ html=html.replace('<html lang="en">','<html lang="en" data-game="'+game.id+'">').replace('<head>','<head><base href="../library/">').replace('<h1 id="game-title"></h1>','<h1 id="game-title">'+escape(game.name)+'</h1>').replace('<p id="game-description"></p>','<p id="game-description">'+escape(game.description)+'</p>').replace('<span id="puzzle-instruction"></span>','<span id="puzzle-instruction">'+escape(game.instruction)+'</span>');
+ await mkdir(join(output,game.id),{recursive:true});await writeFile(join(output,game.id,'index.html'),setMetadata(html,game.id,game.name,game.description));
+}
+let snapword=await readFile(join(output,'library/index.html'),'utf8');snapword=setMetadata(snapword,'snapword','Snapword','A daily word puzzle. Guess the word and return for a fresh challenge.');
+await writeFile(join(output,'library/index.html'),snapword);await mkdir(join(output,'snapword'));await writeFile(join(output,'snapword/index.html'),snapword.replace('<head>','<head><base href="../library/">'));
+const sudokuPath=join(output,'sudoku/index.html');await writeFile(sudokuPath,setMetadata(await readFile(sudokuPath,'utf8'),'sudoku','sudoku','Scan, solve and play Sudoku in your browser.'));
+const arcadePath=join(output,'library/arcade.js');let arcade=await readFile(arcadePath,'utf8');arcade=arcade.replace("const id=new URLSearchParams(location.search).get('game')||'shift';","const id=document.documentElement.dataset.game||new URLSearchParams(location.search).get('game')||'shift';").replace("document.title=game.name+' — Little Clicks';","document.title=game.name+' — games';\nlet canonical=document.querySelector('link[rel=canonical]');if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.append(canonical);}canonical.href='https://glipitch.github.io/games/'+game.id+'/';");await writeFile(arcadePath,arcade);
+console.log('Built eight games with distinct initial content, titles and canonical URLs.');

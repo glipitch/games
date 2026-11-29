@@ -1,5 +1,5 @@
 const gameFile = location.pathname.split('/').pop();
-document.documentElement.dataset.game = location.pathname.includes('/sudoku/') ? 'sudoku' : gameFile === 'play.html' ? new URLSearchParams(location.search).get('game') : ({ 'index.html': 'snapword' }[gameFile] || 'snapword');
+document.documentElement.dataset.game ||= location.pathname.includes('/sudoku/') ? 'sudoku' : gameFile === 'play.html' ? new URLSearchParams(location.search).get('game') : ({ 'index.html': 'snapword' }[gameFile] || 'snapword');
 document.addEventListener('DOMContentLoaded', () => {
   const brandURL = new URL('../icon.svg?v=4', location.href);
   for (const mark of document.querySelectorAll('.collection-mark,.brand-icon')) {

@@ -1,18 +1,18 @@
 const games = [
-  { id: 'flip', name: 'Flip', symbol: '☼', path: 'library/play.html?game=flip' },
-  { id: 'quartet', name: 'Quartet', symbol: '▦', path: 'library/play.html?game=quartet' },
-  { id: 'shift', name: 'Shift', symbol: '⇢', path: 'library/play.html?game=shift' },
-  { id: 'slide', name: 'Slide', symbol: '▧', path: 'library/play.html?game=slide' },
-  { id: 'snapword', name: 'Snapword', symbol: '↔', path: 'library/index.html' },
+  { id: 'flip', name: 'Flip', symbol: '☼', path: 'flip/' },
+  { id: 'quartet', name: 'Quartet', symbol: '▦', path: 'quartet/' },
+  { id: 'shift', name: 'Shift', symbol: '⇢', path: 'shift/' },
+  { id: 'slide', name: 'Slide', symbol: '▧', path: 'slide/' },
+  { id: 'snapword', name: 'Snapword', symbol: '↔', path: 'snapword/' },
   { id: 'sudoku', name: 'sudoku', symbol: '▤', path: 'sudoku/' },
-  { id: 'twentyfour', name: 'Twenty Four', symbol: '24', path: 'library/play.html?game=twentyfour' },
-  { id: 'weave', name: 'Weave', symbol: '⋈', path: 'library/play.html?game=weave' }
+  { id: 'twentyfour', name: 'Twenty Four', symbol: '24', path: 'twentyfour/' },
+  { id: 'weave', name: 'Weave', symbol: '⋈', path: 'weave/' }
 ];
 const nav = document.querySelector('#game-index');
 const frame = document.querySelector('#game-frame');
 const gameMenu = document.querySelector('#game-menu');
 const gamesToggle = document.querySelector('#games-toggle');
-nav.innerHTML = games.map(g => `<a href="#${g.id}" data-game="${g.id}" title="${g.name}" aria-label="${g.name}"><span class="symbol" aria-hidden="true">${g.symbol}</span><span class="nav-label">${g.name}</span></a>`).join('');
+nav.innerHTML = games.map(g => `<a href="./${g.path}" data-game="${g.id}" title="${g.name}" aria-label="${g.name}"><span class="symbol" aria-hidden="true">${g.symbol}</span><span class="nav-label">${g.name}</span></a>`).join('');
 let current = '';
 function show() {
   const id = location.hash.slice(1).split('/')[0];
@@ -28,7 +28,7 @@ function show() {
 
 gamesToggle.addEventListener('click', () => gameMenu.showModal());
 document.querySelector('#close-games').addEventListener('click', () => gameMenu.close());
-nav.addEventListener('click', event => { if (event.target.closest('a')) gameMenu.close(); });
+nav.addEventListener('click', event => { const link=event.target.closest('a[data-game]'); if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return; event.preventDefault(); location.hash=link.dataset.game; gameMenu.close(); });
 gameMenu.addEventListener('click', event => {
   if (event.target !== gameMenu) return;
   const bounds = gameMenu.getBoundingClientRect();
@@ -64,3 +64,4 @@ window.addEventListener('message', event => {
   }
 });
 show();
+document.querySelector('#games-introduction').hidden=true;

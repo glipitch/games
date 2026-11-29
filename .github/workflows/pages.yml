@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: npm test
       - run: npm run build
+      - run: node scripts/check-discovery.mjs
       - run: npm install --prefix sudoku --ignore-scripts --no-package-lock
       - run: node sudoku/node_modules/playwright/cli.js install --with-deps chromium
       - run: node scripts/serve.mjs > /tmp/games-server.log 2>&1 &

@@ -35,8 +35,8 @@ try {
     await page.locator('#games-toggle').click();
     await page.locator('#theme-toggle').click();
     await page.locator('#close-games').click();
-    assert.equal(await page.locator('nav a').count(), 8);
-    const ids = await page.locator('nav a').evaluateAll(links => links.map(link => link.dataset.game));
+    assert.equal(await page.locator('#game-index a').count(), 8);
+    const ids = await page.locator('#game-index a').evaluateAll(links => links.map(link => link.dataset.game));
     assert.deepEqual(ids, ['flip','quartet','shift','slide','snapword','sudoku','twentyfour','weave']);
     for (const id of ids) {
       await page.locator('#games-toggle').click();

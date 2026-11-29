@@ -35,3 +35,9 @@ nav .symbol{width:24px;flex-basis:24px;display:grid;place-items:center}
 nav .symbol img{display:block;width:24px;height:24px}
 nav a[aria-current]{background:var(--panel);border-color:#9baac0}
 .games-toggle:focus-visible{outline-color:#7b93b5}
+
+#games-introduction { max-width:48rem; margin:64px auto; padding:24px; line-height:1.6; }
+#games-introduction[hidden] { display:none; }
+body:has(> #games-introduction:not([hidden])) #game { display:none; }
+body:has(> #games-introduction:not([hidden])) { overflow:auto; }
+#games-introduction a { text-decoration:underline; }

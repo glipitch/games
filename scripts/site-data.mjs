@@ -1,13 +1,14 @@
 import {games} from '../snapword/dist/arcade-data.js';
 
 export const siteURL='https://glipitch.github.io/games/';
-export const collection={id:'',name:'games',title:'games',previewTitle:'games - eight small browser games',description:'Eight small browser games. Words, numbers and logic, all in one place.',image:'share-card-v1.png?v=4',imageAlt:'games - Words. Numbers. One more go. Four coloured tiles on a navy background.'};
-export const catalogue=['flip','quartet','shift','slide','snapword','sudoku','twentyfour','weave'].map(id=>{
+export const collection={id:'',name:'games',title:'games',previewTitle:'games - words, numbers and logic',description:'Small browser games. Words, numbers and logic, all in one place.',image:'share-card-v1.png?v=5',imageAlt:'games - Words. Numbers. One more go. Four coloured tiles on a navy background.'};
+export const catalogue=['flip','quartet','shift','slide','snapword','sudoku','sudoku-solver','twentyfour','weave'].map(id=>{
  const game=games.find(game=>game.id===id)||{
   snapword:{id:'snapword',name:'Snapword',description:'Two clues. One missing word.',colour:'#f6ce72'},
-  sudoku:{id:'sudoku',name:'sudoku',description:'Scan, solve and play Sudoku in your browser.',colour:'#a6bddc'}
+  sudoku:{id:'sudoku',name:'sudoku',description:'Fill the grid. Every row, column and box contains 1 to 9.',colour:'#a6bddc'},
+  'sudoku-solver':{id:'sudoku-solver',name:'sudoku solver',description:'Scan a puzzle or upload a photo to solve it.',colour:'#a6bddc'}
  }[id];
- return {...game,title:game.name+' - games',image:`assets/previews/${id}-v1.png`,imageAlt:game.name+' puzzle on games'};
+ return {...game,title:game.name+' - games',image:`assets/previews/${id}-v${id==='sudoku'?2:1}.png`,imageAlt:game.name+' puzzle on games'};
 });
 export const pages=[collection,...catalogue];
 export const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));

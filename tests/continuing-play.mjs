@@ -6,7 +6,7 @@ import {makeGame} from '../snapword/dist/puzzles.js';
 const base=process.env.TEST_URL||'http://127.0.0.1:4173/games/';
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
 try{
- for(const game of catalogue.filter(game=>game.id!=='sudoku')){
+ for(const game of catalogue.filter(game=>!game.id.startsWith('sudoku'))){
   const id=game.id,snap=id==='snapword',prefix=snap?'snapword:v1:':`clicks:v1:${id}:`;
   const legacy=snap?makeGame('daily','2026-11-28',73):makePuzzle(id,'daily','2026-11-28',73);
   if(snap){legacy.started=1;legacy.rounds[0].picked=[0];}else{nudge(legacy);legacy.started=true;}

@@ -3,6 +3,7 @@ import {chromium} from '../sudoku/node_modules/playwright/index.mjs';
 import {catalogue,escape} from './site-data.mjs';
 import {makePuzzle} from '../snapword/dist/arcade-engine.js';
 import {makeGame,makeRound,deck,random} from '../snapword/dist/puzzles.js';
+import {generate} from '../sudoku-game/engine.js';
 const root=new URL('../',import.meta.url),base=process.env.TEST_URL||'http://127.0.0.1:4173/games/';
 const data=(bytes,type)=>`data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
 const icon=data(await readFile(new URL('icon.svg',root)),'image/svg+xml');
@@ -10,15 +11,16 @@ const font=data(await readFile(new URL('assets/fonts/manrope.ttf',root)),'font/t
 await mkdir(new URL('assets/previews/',root),{recursive:true});
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
 try{
- for(const game of catalogue){
+ for(const game of catalogue.filter(game=>!process.env.PREVIEW_IDS||process.env.PREVIEW_IDS.split(',').includes(game.id))){
   const context=await browser.newContext({viewport:{width:560,height:900},colorScheme:'light'});
-  const state=game.id==='sudoku'?null:game.id==='snapword'?makeGame('play','',73):makePuzzle(game.id,'play','',73);
+  const state=game.id.startsWith('sudoku')?null:game.id==='snapword'?makeGame('play','',73):makePuzzle(game.id,'play','',73);
   if(game.id==='snapword')state.rounds[0]=makeRound(deck[0],random(73));
   if(state)await context.addInitScript(({id,state})=>localStorage.setItem(id==='snapword'?'snapword:v1:play':`clicks:v1:${id}:play`,JSON.stringify(state)),{id:game.id,state});
+  if(game.id==='sudoku')await context.addInitScript(state=>localStorage.setItem('games:sudoku:play:v1',JSON.stringify(state)),generate(73));
   const page=await context.newPage();await page.goto(base+game.id+'/');
-  const selector=game.id==='sudoku'?'#board':game.id==='snapword'?'#play-area':'#game-content';
+  const selector=game.id.startsWith('sudoku')?'#board':game.id==='snapword'?'#play-area':'#game-content';
   const board=page.locator(selector);await board.waitFor({state:'attached'});
-  if(game.id==='sudoku')await board.evaluate(el=>{const data=new DataTransfer();data.setData('text/plain','530070000600195000098000060800060003400803001700020006060000280000419005000080079');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true}));});
+  if(game.id==='sudoku-solver')await board.evaluate(el=>{const data=new DataTransfer();data.setData('text/plain','530070000600195000098000060800060003400803001700020006060000280000419005000080079');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true}));});
   await board.waitFor({state:'visible'});
   await page.addStyleTag({content:'.quartet-word{min-height:78px;font-size:17px}.word-goal{padding:28px 18px}.big-word,.target-word{font-size:38px}.word-options{margin-top:18px}.word-option{font-size:23px;min-height:65px}.word-trail{margin:22px 0}.number-tile{font-size:54px;min-height:112px}.operator-buttons button{font-size:25px;min-height:60px}.operator-preview{margin:24px 0}.calculation-list{padding:22px 12px}'});
   await page.evaluate(()=>document.fonts.ready);

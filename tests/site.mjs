@@ -32,9 +32,9 @@ try {
     await page.locator('#games-toggle').click();
     await page.locator('#theme-toggle').click();
     await page.locator('#close-games').click();
-    assert.equal(await page.locator('#game-index a').count(), 8);
+    assert.equal(await page.locator('#game-index a').count(), 9);
     const ids = await page.locator('#game-index a').evaluateAll(links => links.map(link => link.dataset.game));
-    assert.deepEqual(ids, ['flip','quartet','shift','slide','snapword','sudoku','twentyfour','weave']);
+    assert.deepEqual(ids, ['flip','quartet','shift','slide','snapword','sudoku','sudoku-solver','twentyfour','weave']);
     for (const id of ids) {
       await page.locator('#games-toggle').click();
       await page.locator(`[data-game="${id}"]`).click();
@@ -56,7 +56,7 @@ try {
         assert.ok(menu.x + menu.width <= heading.x || menu.y + menu.height <= heading.y || heading.y + heading.height <= menu.y,
           `${id}: the brand menu must not overlap the game title at ${viewport.width}×${viewport.height}`);
       }
-      await frame.locator(id === 'sudoku' ? '#camera' : id === 'snapword' ? '#play-area button' : '#game-content button').first().waitFor();
+      await frame.locator(id === 'sudoku-solver' ? '#camera' : id === 'sudoku' ? '#board button' : id === 'snapword' ? '#play-area button' : '#game-content button').first().waitFor();
       assert.equal(await page.locator('nav [aria-current]').getAttribute('data-game'), id);
       const overflow = await frame.locator('body').evaluate(body => ({ width: innerWidth, document: document.documentElement.scrollWidth, body: body.scrollWidth }));
       assert.ok(overflow.document <= overflow.width + 1, `${id} overflows at ${viewport.width}: ${JSON.stringify(overflow)}`);
@@ -70,7 +70,7 @@ try {
         await frame.locator('#game-content button').first().click();
         await frame.locator('#undo').click();
       }
-      if (id === 'sudoku') {
+      if (id === 'sudoku-solver') {
         await frame.locator('#board').evaluate(el => {
           const data = new DataTransfer();
           data.setData('text/plain', '530070000600195000098000060800060003400803001700020006060000280000419005000080079');
@@ -89,7 +89,7 @@ try {
           await page.screenshot({ path: new URL('390-sudoku-photo.png', output).pathname.replace(/^\/([A-Za-z]:)/, '$1'), fullPage: true });
         }
       }
-      if (id !== 'sudoku') {
+      if (id !== 'sudoku-solver') {
         assert.equal(await frame.locator('#mode-explanation,.mode-tabs').count(), 0);
         assert.ok(await frame.locator('#new-game').isVisible());
       }
@@ -112,5 +112,5 @@ try {
     await context.close();
   }
   await writeFile(new URL('site-report.json', output), JSON.stringify({ base, reports }, null, 2));
-  console.log('All eight collection games passed in both themes across desktop, tablet, portrait and landscape.');
+  console.log('All nine collection entries passed in both themes across desktop, tablet, portrait and landscape.');
 } finally { await browser.close(); }

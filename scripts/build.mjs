@@ -12,11 +12,13 @@ await writeFile(join(output, '.nojekyll'), '');
 await mkdir(join(output, 'library'));
 for (const name of ['app.js','play-storage.js','arcade-data.js','arcade-engine.js','arcade.css','arcade.js','compact.css','icon.svg','index.html','play.html','puzzles.js','style.css'])
   await cp(join(root, 'snapword/dist', name), join(output, 'library', name));
-await mkdir(join(output, 'sudoku'));
+await mkdir(join(output, 'sudoku-solver'));
 for (const name of ['index.html', 'style.css', 'app.js', 'automatic.js', 'solver.js', 'vision.js', 'icon.svg', 'vendor', 'LICENSE']) {
-  await cp(join(root, 'sudoku', name), join(output, 'sudoku', name), { recursive: true });
+  await cp(join(root, 'sudoku', name), join(output, 'sudoku-solver', name), { recursive: true });
 }
-for (const folder of ['library', 'sudoku']) {
+await cp(join(root,'sudoku-game'),join(output,'sudoku'),{recursive:true,filter:source=>!source.endsWith('.test.js')});
+await cp(join(root,'sudoku/solver.js'),join(output,'sudoku/solver.js'));
+for (const folder of ['library', 'sudoku-solver', 'sudoku']) {
   for (const name of ['embed.css', 'embed.js']) await cp(join(root, name), join(output, folder, name));
   for (const name of await readdir(join(output, folder))) {
     const file = join(output, folder, name);
@@ -24,12 +26,12 @@ for (const folder of ['library', 'sudoku']) {
       let html = await readFile(file, 'utf8');
       html = html.replace('arcade.js?v=8','arcade.js?v=10').replace('app.js?v=6','app.js?v=7').replace('compact.css?v=7','compact.css?v=8');
       html = html.replace('<head>', '<head><script src="../theme.js?v=4"></script><link rel="stylesheet" href="../fonts.css?v=2">');
-      const shared = '<link rel="stylesheet" href="./embed.css?v=9"><script src="./embed.js?v=8"></script>';
+      const shared = '<link rel="stylesheet" href="./embed.css?v=10"><script src="./embed.js?v=9"></script>';
       html = html.replace('</head>', shared + '</head>');
       // Every game page shares the collection's approved icon, including direct links.
       html = html.replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '');
       html = html.replace('</head>', '<link rel="icon" href="../icon.svg?v=4" type="image/svg+xml"><link rel="alternate icon" href="../favicon.ico?v=4"><link rel="apple-touch-icon" href="../apple-touch-icon.png?v=4"></head>');
-      html = html.replaceAll('All 9 games', 'All games').replaceAll('all nine games', 'all games').replaceAll('9 games ↗', 'games ↗');
+      html = html.replaceAll('All 8 games', 'All games').replaceAll('all eight games', 'all games').replaceAll('8 games ↗', 'games ↗');
       await writeFile(file, html);
     }
     if (name.endsWith('.css')) {
@@ -62,5 +64,5 @@ for(const game of arcadeGames){
 }
 let snapword=metadata(await readFile(join(output,'library/index.html'),'utf8'),pageFor('snapword'));
 await writeFile(join(output,'library/index.html'),snapword);await mkdir(join(output,'snapword'));await writeFile(join(output,'snapword/index.html'),snapword.replace('<head>','<head><base href="../library/">'));
-const sudokuPath=join(output,'sudoku/index.html');await writeFile(sudokuPath,metadata(await readFile(sudokuPath,'utf8'),pageFor('sudoku')));
-console.log('Built eight games with generated sitemap, canonical pages and individual sharing metadata.');
+for(const id of ['sudoku','sudoku-solver']){const path=join(output,id,'index.html');await writeFile(path,metadata(await readFile(path,'utf8'),pageFor(id)));}
+console.log('Built eight games and sudoku solver with sitemap and individual sharing metadata.');

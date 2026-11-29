@@ -20,9 +20,9 @@ for(const page of pages){
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);
  assert.ok(!images.has(page.image));images.add(page.image);
- if(page.id&&page.id!=='sudoku')assert.ok(html.includes('<base href="../library/">'));
- if(!['','snapword','sudoku'].includes(page.id)){
+ if(page.id&&!page.id.startsWith('sudoku'))assert.ok(html.includes('<base href="../library/">'));
+ if(!['','snapword','sudoku','sudoku-solver'].includes(page.id)){
   assert.ok(html.includes('data-game="'+page.id+'"'));assert.ok(!html.includes('<h1 id="game-title"></h1>'));
  }
 }
-console.log('Nine sitemap pages have canonical URLs, complete sharing metadata and distinct 1200 × 630 PNG previews.');
+console.log('All ten sitemap pages have canonical URLs, complete sharing metadata and distinct 1200 × 630 PNG previews.');

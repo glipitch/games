@@ -1,4 +1,4 @@
-# sudoku
+# sudoku solver
 
 A minimal camera-based sudoku solver for desktop and mobile browsers.
 
@@ -30,7 +30,7 @@ Open <http://127.0.0.1:4173>. The website itself needs only a modern browser. Ca
 
 ## GitHub Pages
 
-Sudoku is part of [games](https://glipitch.github.io/games/#sudoku). The repository's GitHub Actions workflow builds and deploys the collection, including this folder and its bundled OCR files. All paths remain relative, and the standalone solver is available at `https://glipitch.github.io/games/sudoku/`.
+Sudoku solver is part of [games](https://glipitch.github.io/games/#sudoku-solver). The repository's GitHub Actions workflow builds and deploys the collection, including this folder and its bundled OCR files. All paths remain relative, and the standalone solver is available at `https://glipitch.github.io/games/sudoku-solver/`.
 
 This is a static site with no server, API keys, analytics, or third-party runtime requests. The scanner lazily loads its bundled OCR engine and English model from the same origin (about 7 MB on first scan). Manual entry and solving do not load OCR assets.
 

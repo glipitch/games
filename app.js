@@ -5,6 +5,7 @@ const games = [
   { id: 'slide', name: 'Slide', symbol: '▧', path: 'slide/' },
   { id: 'snapword', name: 'Snapword', symbol: '↔', path: 'snapword/' },
   { id: 'sudoku', name: 'sudoku', symbol: '▤', path: 'sudoku/' },
+  { id: 'sudoku-solver', name: 'sudoku solver', symbol: '▤', path: 'sudoku-solver/' },
   { id: 'twentyfour', name: 'Twenty Four', symbol: '24', path: 'twentyfour/' },
   { id: 'weave', name: 'Weave', symbol: '⋈', path: 'weave/' }
 ];

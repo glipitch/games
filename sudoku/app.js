@@ -43,7 +43,7 @@ function paint() {
 }
 document.addEventListener('paste', e => {
   if ($('scan-dialog').open) return;
-  const text = e.clipboardData.getData('text').replace(/[\s|+\-]/g, '');
+  const text = (e.clipboardData.getData('text/plain')||e.clipboardData.getData('text')).replace(/[\s|+\-]/g, '');
   if (text.length === 81 && /^[0-9.]+$/.test(text) && /[1-9]/.test(text)) { e.preventDefault(); board = [...text].map(x => Number(x) || 0); original = null; uncertain.clear(); showResult(); paint(); message('Puzzle pasted.'); }
 });
 $('solve').addEventListener('click', () => {
@@ -56,6 +56,7 @@ $('solve').addEventListener('click', () => {
 });
 $('clear').addEventListener('click', () => { board.fill(0); original = null; uncertain.clear(); selected = -1; showResult(false); paint(); message(''); $('camera').focus(); });
 $('undo').addEventListener('click', () => { board = original; original = null; paint(); message('Back to your puzzle.'); });
+$('manual').addEventListener('click', () => { board=Array(81).fill(0);original=null;uncertain.clear();showResult();paint();message('Enter the given numbers, then choose Solve. You can also paste an 81-digit puzzle.');cells[0].focus(); });
 
 const dialog = $('scan-dialog'), video = $('video'), crop = $('crop');
 let stream = null, source = null, corners = null, photoView = null, dragging = -1, controller = null, session = 0;
@@ -68,6 +69,7 @@ function closeScanner() { session++; stopCamera(); controller?.abort(); controll
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeScanner(); });
 dialog.addEventListener('close', () => { if (!dialog.open) { stopCamera(); controller?.abort(); } });
 $('close-scan').addEventListener('click', closeScanner);
+dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeScanner();}});
 document.addEventListener('visibilitychange', () => { if (document.hidden && stream) closeScanner(); });
 function resetScanner(photoMode = false) {
   if (!dialog.open) dialog.showModal();

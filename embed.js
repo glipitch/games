@@ -1,5 +1,5 @@
 const gameFile = location.pathname.split('/').pop();
-document.documentElement.dataset.game ||= location.pathname.includes('/sudoku/') ? 'sudoku' : gameFile === 'play.html' ? new URLSearchParams(location.search).get('game') : ({ 'index.html': 'snapword' }[gameFile] || 'snapword');
+document.documentElement.dataset.game ||= location.pathname.includes('/sudoku-solver/') ? 'sudoku-solver' : location.pathname.includes('/sudoku/') ? 'sudoku' : gameFile === 'play.html' ? new URLSearchParams(location.search).get('game') : ({ 'index.html': 'snapword' }[gameFile] || 'snapword');
 document.addEventListener('DOMContentLoaded', () => {
   const brandURL = new URL('../icon.svg?v=4', location.href);
   for (const mark of document.querySelectorAll('.collection-mark,.brand-icon')) {
@@ -21,7 +21,7 @@ if (window.parent !== window) {
     if (url.origin !== location.origin) return;
     const file = url.pathname.split('/').pop();
     const ids = { 'index.html': 'snapword', '': 'snapword' };
-    if (file === 'games.html') { event.preventDefault(); send({ type: 'games:index' }); }
+    if (file === 'games.html' || url.pathname === new URL('../',location.href).pathname) { event.preventDefault(); send({ type: 'games:index' }); }
     else if (ids[file] || file === 'play.html') { event.preventDefault(); send({ type: 'games:navigate', id: file === 'play.html' ? url.searchParams.get('game') : ids[file] }); }
   });
 }

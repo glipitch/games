@@ -8,6 +8,11 @@ if (output !== join(root, '_site')) throw Error('Unexpected build directory');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 for (const name of ['index.html', 'googlef12cd3571964240e.html', 'style.css', 'app.js', 'icon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png', 'share-card-v1.png', 'fonts.css', 'theme.js', 'theme-control.css', 'assets']) await cp(join(root, name), join(output, name), { recursive: true });
+// IndexNow ownership files stay within this GitHub Pages project's URL scope.
+for (const name of (await readdir(root)).filter(name => /^[a-f0-9]{32}\.txt$/.test(name))) {
+  if ((await readFile(join(root, name), 'utf8')).trim() !== name.slice(0, -4)) throw Error('Invalid IndexNow verification file');
+  await cp(join(root, name), join(output, name));
+}
 await writeFile(join(output, '.nojekyll'), '');
 await mkdir(join(output, 'library'));
 for (const name of ['app.js','play-storage.js','arcade-data.js','arcade-engine.js','arcade.css','arcade.js','compact.css','icon.svg','index.html','play.html','puzzles.js','style.css'])

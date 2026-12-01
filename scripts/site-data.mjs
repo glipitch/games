@@ -1,7 +1,7 @@
 import {games} from '../snapword/dist/arcade-data.js';
 
 export const siteURL='https://glipitch.github.io/games/';
-export const collection={id:'',name:'games',title:'games',previewTitle:'games - words, numbers and logic',description:'Small browser games. Words, numbers and logic, all in one place.',image:'share-card-v1.png?v=5',imageAlt:'games - Words. Numbers. One more go. Four coloured tiles on a navy background.'};
+export const collection={id:'',name:'games',title:'Browser games | Words, numbers and logic',previewTitle:'games - words, numbers and logic',description:'Small browser games. Words, numbers and logic, all in one place.',image:'share-card-v1.png?v=5',imageAlt:'games - Words. Numbers. One more go. Four coloured tiles on a navy background.'};
 export const catalogue=['flip','quartet','shift','slide','snapword','sudoku','sudoku-solver','twentyfour','weave'].map(id=>{
  const game=games.find(game=>game.id===id)||{
   snapword:{id:'snapword',name:'Snapword',description:'Two clues. One missing word.',colour:'#f6ce72'},
